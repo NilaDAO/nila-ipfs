@@ -1,6 +1,6 @@
 # Plan 062: Nila's own IPFS server (Kubo) as its own Akash deployment, like the indexer: a node update never restarts
 # it. Needs no AWS key, so any provider that bids with persistent storage will do.
-# From github.com/NilaDAO/nila-ipfs. Fill in the two <...> values; IPFS_API_TOKEN is the node's IPFS_API_TOKEN too (one long random string, never in git).
+# From github.com/NilaDAO/nila-ipfs. Fill in IPFS_API_TOKEN: it is the node's IPFS_API_TOKEN too (one long random string, never in git).
 # After the lease is up: Cloudflare CNAMEs ipfs.nila.land and ipfs-api.nila.land → the lease's ingress (proxied),
 # then IPFS_ANNOUNCE = ["/ip4/<provider ip>/tcp/<port the provider maps 4001 to>"] and an Update.
 ---
@@ -51,7 +51,7 @@ profiles:
   placement:
     dcloud:
       pricing:
-        ipfs: { denom: uakt, amount: <as the node> }
+        ipfs: { denom: uakt, amount: 10000 }   # the most uakt per block we bid; providers usually ask far less
 deployment:
   ipfs:
     dcloud: { profile: ipfs, count: 1 }
