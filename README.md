@@ -9,7 +9,7 @@ by the hash alone and check it.
 |---|---|
 | `Dockerfile` | `ipfs/kubo:v0.39.0` + `kubo-init.sh`, profile `server` |
 | `kubo-init.sh` | On every start: gateway serves only what is pinned (`NoFetch`), small connection limits, provides pinned blocks; the RPC API locked to one bearer token (`IPFS_API_TOKEN`) and four paths (`block/put`, `pin/rm`, `pin/ls`, `id`); swarm address to announce (`IPFS_ANNOUNCE`) |
-| `akash_SDL.yml` | The deployment: gateway `ipfs.nila.land`, API `ipfs-api.nila.land`, swarm port 4001 (TCP + UDP), 10 Gi persistent volume |
+| `akash_SDL.yml` | The deployment: gateway `ipfs.nila.land`, API `ipfs-api.nila.land`, swarm port 4001 (TCP + UDP), 1 Gi persistent volume |
 
 ## Ports
 
