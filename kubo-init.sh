@@ -3,6 +3,8 @@
 # repo (IPFS_PROFILE=server: no dialing of private addresses). Only what we pin is served (NoFetch).
 set -e
 ipfs config --json Gateway.NoFetch true
+# No /routing/v1 on the gateway: we are not a public routing service.
+ipfs config --json Gateway.ExposeRoutingAPI false
 ipfs config --json Swarm.ConnMgr.LowWater 50
 ipfs config --json Swarm.ConnMgr.HighWater 100
 ipfs config Provide.Strategy pinned

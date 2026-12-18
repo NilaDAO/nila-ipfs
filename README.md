@@ -22,8 +22,8 @@ by the hash alone and check it.
 ## Build and deploy
 
 ```sh
-docker build --platform linux/amd64 -t blockchainforcommons/nila:kubo_v0.43.2 .
-docker push blockchainforcommons/nila:kubo_v0.43.2
+docker build --platform linux/amd64 -t blockchainforcommons/nila:kubo_v0.43.2-1 .
+docker push blockchainforcommons/nila:kubo_v0.43.2-1
 ```
 
 Then deploy `akash_SDL.yml` with a fresh `IPFS_API_TOKEN` (never in git), point the Cloudflare CNAMEs `ipfs.nila.land`
