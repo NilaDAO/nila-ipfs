@@ -8,7 +8,9 @@ version: "2.0"
 services:
   ipfs:
     image: blockchainforcommons/nila:kubo_v0.43.2
-    args: ["daemon", "--migrate=true"]
+    args:
+      - daemon
+      - --migrate=true
     expose:
       - port: 8080          # gateway, read-only, only what we pin: through the proxy
         to:
@@ -36,7 +38,9 @@ services:
   # Akash gives a service one web port (as: 80), so a small proxy takes both names and sends each to its Kubo port.
   proxy:
     image: caddy:2.10-alpine
-    command: ["sh", "-c"]
+    command:
+      - sh
+      - -c
     args:
       - |
         cat > /etc/caddy/Caddyfile <<'CADDY'
@@ -58,33 +62,50 @@ services:
     expose:
       - port: 80
         as: 80
-        accept: [ipfs.nila.land, ipfs-api.nila.land]
+        accept:
+          - ipfs.nila.land
+          - ipfs-api.nila.land
         to:
           - global: true
 profiles:
   compute:
     ipfs:
       resources:
-        cpu: { units: 0.25 }
-        memory: { size: 512Mi }
+        cpu:
+          units: 0.25
+        memory:
+          size: 512Mi
         storage:
           - size: 512Mi
           - name: data
             size: 1Gi
-            attributes: { persistent: true, class: beta3 }
+            attributes:
+              persistent: true
+              class: beta3
     proxy:
       resources:
-        cpu: { units: 0.1 }
-        memory: { size: 64Mi }
+        cpu:
+          units: 0.1
+        memory:
+          size: 64Mi
         storage:
           - size: 128Mi
   placement:
     dcloud:
       pricing:
-        ipfs: { denom: uakt, amount: 10000 }   # the most uakt per block we bid; providers usually ask far less
-        proxy: { denom: uakt, amount: 1000 }
+        # the most uakt per block we bid; providers usually ask far less
+        ipfs:
+          denom: uakt
+          amount: 10000
+        proxy:
+          denom: uakt
+          amount: 1000
 deployment:
   ipfs:
-    dcloud: { profile: ipfs, count: 1 }
+    dcloud:
+      profile: ipfs
+      count: 1
   proxy:
-    dcloud: { profile: proxy, count: 1 }
+    dcloud:
+      profile: proxy
+      count: 1
