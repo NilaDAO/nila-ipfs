@@ -1,25 +1,21 @@
 # Plan 062: Nila's own IPFS server (Kubo) as its own Akash deployment, like the indexer: a node update never restarts
 # it. Needs no AWS key, so any provider that bids with persistent storage will do.
 # From github.com/NilaDAO/nila-ipfs. Fill in IPFS_API_TOKEN: it is the node's IPFS_API_TOKEN too (one long random string, never in git).
-# After the lease is up: Cloudflare CNAMEs ipfs.nila.land and ipfs-api.nila.land → the lease's ingress (proxied),
+# After the lease is up: Cloudflare CNAMEs ipfs.nila.land and ipfs-api.nila.land → the proxy's ingress (proxied),
 # then IPFS_ANNOUNCE = ["/ip4/<provider ip>/tcp/<port the provider maps 4001 to>"] and an Update.
 ---
 version: "2.0"
 services:
   ipfs:
-    image: blockchainforcommons/nila:kubo_v0.39.0
+    image: blockchainforcommons/nila:kubo_v0.43.2
     args: ["daemon", "--migrate=true"]
     expose:
-      - port: 8080          # gateway, read-only, only what we pin
-        as: 80
-        accept: [ipfs.nila.land]
+      - port: 8080          # gateway, read-only, only what we pin: through the proxy
         to:
-          - global: true
-      - port: 5001          # RPC API for the node: bearer token, four paths only (kubo-init.sh)
-        as: 80
-        accept: [ipfs-api.nila.land]
+          - service: proxy
+      - port: 5001          # RPC API for the node (bearer token, four paths only; kubo-init.sh): through the proxy
         to:
-          - global: true
+          - service: proxy
       - port: 4001          # swarm, so other IPFS servers can fetch our records
         as: 4001
         to:
@@ -37,6 +33,34 @@ services:
         data:
           mount: /data/ipfs
           readOnly: false
+  # Akash gives a service one web port (as: 80), so a small proxy takes both names and sends each to its Kubo port.
+  proxy:
+    image: caddy:2.10-alpine
+    command: ["sh", "-c"]
+    args:
+      - |
+        cat > /etc/caddy/Caddyfile <<'CADDY'
+        {
+          auto_https off
+          admin off
+        }
+        :80 {
+          @api host ipfs-api.nila.land
+          handle @api {
+            reverse_proxy ipfs:5001
+          }
+          handle {
+            reverse_proxy ipfs:8080
+          }
+        }
+        CADDY
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    expose:
+      - port: 80
+        as: 80
+        accept: [ipfs.nila.land, ipfs-api.nila.land]
+        to:
+          - global: true
 profiles:
   compute:
     ipfs:
@@ -48,10 +72,19 @@ profiles:
           - name: data
             size: 1Gi
             attributes: { persistent: true, class: beta3 }
+    proxy:
+      resources:
+        cpu: { units: 0.1 }
+        memory: { size: 64Mi }
+        storage:
+          - size: 128Mi
   placement:
     dcloud:
       pricing:
         ipfs: { denom: uakt, amount: 10000 }   # the most uakt per block we bid; providers usually ask far less
+        proxy: { denom: uakt, amount: 1000 }
 deployment:
   ipfs:
     dcloud: { profile: ipfs, count: 1 }
+  proxy:
+    dcloud: { profile: proxy, count: 1 }

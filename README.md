@@ -7,9 +7,9 @@ by the hash alone and check it.
 
 | File | What it does |
 |---|---|
-| `Dockerfile` | `ipfs/kubo:v0.39.0` + `kubo-init.sh`, profile `server` |
+| `Dockerfile` | `ipfs/kubo:v0.43.2` + `kubo-init.sh`, profile `server`, telemetry off |
 | `kubo-init.sh` | On every start: gateway serves only what is pinned (`NoFetch`), small connection limits, provides pinned blocks; the RPC API locked to one bearer token (`IPFS_API_TOKEN`) and four paths (`block/put`, `pin/rm`, `pin/ls`, `id`); swarm address to announce (`IPFS_ANNOUNCE`) |
-| `akash_SDL.yml` | The deployment: gateway `ipfs.nila.land`, API `ipfs-api.nila.land`, swarm port 4001 (TCP + UDP), 1 Gi persistent volume |
+| `akash_SDL.yml` | The deployment: Kubo (1 Gi persistent volume, swarm port 4001 TCP + UDP) and a Caddy proxy that takes both names on port 80 (Akash gives a service one web port): `ipfs.nila.land` → gateway, `ipfs-api.nila.land` → API |
 
 ## Ports
 
@@ -22,8 +22,8 @@ by the hash alone and check it.
 ## Build and deploy
 
 ```sh
-docker build --platform linux/amd64 -t blockchainforcommons/nila:kubo_v0.39.0 .
-docker push blockchainforcommons/nila:kubo_v0.39.0
+docker build --platform linux/amd64 -t blockchainforcommons/nila:kubo_v0.43.2 .
+docker push blockchainforcommons/nila:kubo_v0.43.2
 ```
 
 Then deploy `akash_SDL.yml` with a fresh `IPFS_API_TOKEN` (never in git), point the Cloudflare CNAMEs `ipfs.nila.land`
