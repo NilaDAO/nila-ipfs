@@ -1,0 +1,57 @@
+# Plan 062: Nila's own IPFS server (Kubo) as its own Akash deployment, like the indexer: a node update never restarts
+# it. Needs no AWS key, so any provider that bids with persistent storage will do.
+# From github.com/NilaDAO/nila-ipfs. Fill in the two <...> values; IPFS_API_TOKEN is the node's IPFS_API_TOKEN too (one long random string, never in git).
+# After the lease is up: Cloudflare CNAMEs ipfs.nila.land and ipfs-api.nila.land → the lease's ingress (proxied),
+# then IPFS_ANNOUNCE = ["/ip4/<provider ip>/tcp/<port the provider maps 4001 to>"] and an Update.
+---
+version: "2.0"
+services:
+  ipfs:
+    image: blockchainforcommons/nila:kubo_v0.39.0
+    args: ["daemon", "--migrate=true"]
+    expose:
+      - port: 8080          # gateway, read-only, only what we pin
+        as: 80
+        accept: [ipfs.nila.land]
+        to:
+          - global: true
+      - port: 5001          # RPC API for the node: bearer token, four paths only (kubo-init.sh)
+        as: 80
+        accept: [ipfs-api.nila.land]
+        to:
+          - global: true
+      - port: 4001          # swarm, so other IPFS servers can fetch our records
+        as: 4001
+        to:
+          - global: true
+      - port: 4001
+        as: 4001
+        proto: udp
+        to:
+          - global: true
+    env:
+      - IPFS_API_TOKEN=<random token, same as the node's>
+      - IPFS_ANNOUNCE=[]
+    params:
+      storage:
+        data:
+          mount: /data/ipfs
+          readOnly: false
+profiles:
+  compute:
+    ipfs:
+      resources:
+        cpu: { units: 0.5 }
+        memory: { size: 1Gi }
+        storage:
+          - size: 1Gi
+          - name: data
+            size: 10Gi
+            attributes: { persistent: true, class: beta3 }
+  placement:
+    dcloud:
+      pricing:
+        ipfs: { denom: uakt, amount: <as the node> }
+deployment:
+  ipfs:
+    dcloud: { profile: ipfs, count: 1 }
